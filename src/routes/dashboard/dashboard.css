@@ -1,0 +1,74 @@
+@keyframes bizpulseLivePulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(5, 150, 105, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(5, 150, 105, 0);
+  }
+}
+
+@keyframes bizpulseCardFlash {
+  0% {
+    box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.35), 0 6px 20px rgba(29, 78, 216, 0.12);
+    border-color: #93c5fd;
+  }
+  100% {
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    border-color: #eaecf0;
+  }
+}
+
+@keyframes bizpulseActivityIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+    background-color: #eff6ff;
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(0);
+    background-color: #eff6ff;
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    background-color: transparent;
+  }
+}
+
+.bizpulse-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.bizpulse-live-dot-connected {
+  background-color: #059669;
+  animation: bizpulseLivePulse 2s ease-out infinite;
+}
+
+.bizpulse-live-dot-offline {
+  background-color: #d97706;
+}
+
+.bizpulse-kpi-updated.ant-card {
+  animation: bizpulseCardFlash 1.4s ease-out;
+}
+
+.bizpulse-activity-new {
+  animation: bizpulseActivityIn 1.6s ease-out;
+}
+
+.bizpulse-event-delete {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.event-row:hover .bizpulse-event-delete {
+  opacity: 1;
+}

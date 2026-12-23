@@ -9,18 +9,24 @@ type Props = AvatarProps & {
   name?: string;
 };
 
-const CustomAvatarComponent = ({ name = "", style, ...rest }: Props) => {
+const CustomAvatarComponent = ({ name = "", style, src, ...rest }: Props) => {
+  const validSrc =
+    typeof src === "string" ? (src.trim() ? src : undefined) : src || undefined;
+
   return (
     <AntdAvatar
       alt={name}
       size="small"
+      src={validSrc}
       style={{
-        backgroundColor: rest?.src
+        backgroundColor: validSrc
           ? "transparent"
           : getRandomColorFromString(name),
         display: "flex",
         alignItems: "center",
+        justifyContent: "center",
         border: "none",
+        flexShrink: 0,
         ...style,
       }}
       {...rest}
@@ -33,6 +39,10 @@ const CustomAvatarComponent = ({ name = "", style, ...rest }: Props) => {
 export const CustomAvatar = React.memo(
   CustomAvatarComponent,
   (prevProps, nextProps) => {
-    return prevProps.name === nextProps.name && prevProps.src === nextProps.src;
+    return (
+      prevProps.name === nextProps.name &&
+      prevProps.src === nextProps.src &&
+      prevProps.size === nextProps.size
+    );
   },
 );

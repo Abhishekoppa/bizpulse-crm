@@ -1,9 +1,7 @@
 import React from "react";
 
-import { PlusSquareOutlined } from "@ant-design/icons";
+import { PlusOutlined } from "@ant-design/icons";
 import { Button } from "antd";
-
-import { Text } from "@/components";
 
 interface Props {
   onClick: () => void;
@@ -15,19 +13,17 @@ export const KanbanAddCardButton = ({
 }: React.PropsWithChildren<Props>) => {
   return (
     <Button
-      size="large"
-      icon={<PlusSquareOutlined className="md" />}
+      className="kanban-add-btn"
+      block
+      icon={<PlusOutlined style={{ fontSize: 13 }} />}
       style={{
-        margin: "16px",
-        backgroundColor: "white",
+        height: 40,
+        fontWeight: 500,
+        fontSize: 13,
       }}
       onClick={onClick}
     >
-      {children ?? (
-        <Text size="md" type="secondary">
-          Add new card
-        </Text>
-      )}
+      {children ?? "Add new card"}
     </Button>
   );
 };

@@ -3,6 +3,8 @@ import React from "react";
 import {
   DndContext,
   type DragEndEvent,
+  DragOverlay,
+  type DragStartEvent,
   MouseSensor,
   TouchSensor,
   useSensor,
@@ -10,11 +12,17 @@ import {
 } from "@dnd-kit/core";
 
 type Props = {
+  onDragStart?: (event: DragStartEvent) => void;
   onDragEnd: (event: DragEndEvent) => void;
+  onDragCancel?: () => void;
+  overlay?: React.ReactNode;
 };
 
 export const KanbanBoard = ({
+  onDragStart,
   onDragEnd,
+  onDragCancel,
+  overlay,
   children,
 }: React.PropsWithChildren<Props>) => {
   const mouseSensor = useSensor(MouseSensor, {
@@ -32,6 +40,7 @@ export const KanbanBoard = ({
 
   const handleDragEnd = (event: DragEndEvent) => {
     if (event.over === null) {
+      onDragCancel?.();
       return;
     }
 
@@ -39,32 +48,56 @@ export const KanbanBoard = ({
   };
 
   return (
-    <KanbanBoardContainer>
-      <DndContext onDragEnd={handleDragEnd} sensors={sensors}>
-        {children}
-      </DndContext>
-    </KanbanBoardContainer>
+    <DndContext
+      sensors={sensors}
+      onDragStart={onDragStart}
+      onDragEnd={handleDragEnd}
+      onDragCancel={onDragCancel}
+    >
+      {children}
+      <DragOverlay zIndex={1000}>
+        {overlay ? (
+          <div
+            style={{
+              borderRadius: 12,
+              boxShadow: "var(--shadow-drag)",
+              transform: "rotate(1.5deg) scale(1.02)",
+              cursor: "grabbing",
+              width: 288,
+            }}
+          >
+            {overlay}
+          </div>
+        ) : null}
+      </DragOverlay>
+    </DndContext>
   );
 };
 
-export const KanbanBoardContainer = ({ children }: React.PropsWithChildren) => {
+export const KanbanBoardContainer = ({
+  header,
+  children,
+}: React.PropsWithChildren<{ header?: React.ReactNode }>) => {
   return (
     <div
+      className="page-container"
       style={{
-        width: "calc(100% + 64px)",
-        height: "calc(100vh - 64px)",
+        width: "100%",
+        minHeight: "calc(100vh - 128px)",
         display: "flex",
-        justifyContent: "column",
-        margin: "-32px",
+        flexDirection: "column",
       }}
     >
+      {header}
       <div
         style={{
+          flex: 1,
           width: "100%",
-          height: "100%",
           display: "flex",
-          padding: "32px",
-          overflow: "scroll",
+          alignItems: "stretch",
+          gap: 16,
+          overflowX: "auto",
+          paddingBottom: 16,
         }}
       >
         {children}

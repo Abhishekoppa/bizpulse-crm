@@ -1,14 +1,15 @@
 import React from "react";
 
-import { MoreOutlined, PlusOutlined } from "@ant-design/icons";
+import { PlusOutlined } from "@ant-design/icons";
 import { useDroppable, type UseDroppableArguments } from "@dnd-kit/core";
-import { Badge, Button, Skeleton, Space } from "antd";
+import { Button, Skeleton, Space, Tooltip } from "antd";
 
 import { Text } from "@/components";
 
 type Props = {
   id: string;
   title: string;
+  dotColor: string;
   description?: React.ReactNode;
   count: number;
   data?: UseDroppableArguments["data"];
@@ -19,12 +20,13 @@ export const KanbanColumn = ({
   children,
   id,
   title,
+  dotColor,
   description,
   count,
   data,
   onAddClick,
 }: React.PropsWithChildren<Props>) => {
-  const { isOver, setNodeRef, active } = useDroppable({
+  const { isOver, setNodeRef } = useDroppable({
     id,
     data,
   });
@@ -36,60 +38,82 @@ export const KanbanColumn = ({
   return (
     <div
       ref={setNodeRef}
+      className={`kanban-column${isOver ? " kanban-column-over" : ""}`}
       style={{
-        display: "flex",
-        flexDirection: "column",
-        padding: "0 16px",
+        flex: "1 1 220px",
+        minWidth: 215,
+        maxWidth: 420,
+        minHeight: 520,
       }}
     >
-      <div
-        style={{
-          padding: "12px",
-        }}
-      >
-        <Space
+      <div style={{ padding: "4px 4px 12px 4px" }}>
+        <div
           style={{
-            width: "100%",
+            display: "flex",
+            alignItems: "center",
             justifyContent: "space-between",
+            width: "100%",
           }}
         >
-          <Space>
+          <Space size={8} align="center">
+            <span
+              style={{
+                width: 9,
+                height: 9,
+                borderRadius: "50%",
+                backgroundColor: dotColor,
+                display: "inline-block",
+                boxShadow: `0 0 0 3px ${dotColor}22`,
+              }}
+            />
             <Text
               ellipsis={{ tooltip: title }}
-              size="xs"
               strong
               style={{
                 textTransform: "uppercase",
                 whiteSpace: "nowrap",
+                fontSize: 12,
+                letterSpacing: "0.04em",
+                color: "#344054",
               }}
             >
               {title}
             </Text>
-            {!!count && <Badge count={count} color="cyan" />}
+            <span
+              className="tabular-nums"
+              style={{
+                fontSize: 11,
+                fontWeight: 600,
+                color: "#475467",
+                backgroundColor: "#FFFFFF",
+                border: "1px solid #EAECF0",
+                borderRadius: 9999,
+                padding: "1px 8px",
+                lineHeight: "18px",
+              }}
+            >
+              {count}
+            </span>
           </Space>
-          <Button
-            shape="circle"
-            icon={<PlusOutlined />}
-            onClick={onAddClickHandler}
-          />
-        </Space>
+          <Tooltip title={`Add task to ${title}`}>
+            <Button
+              type="text"
+              size="small"
+              shape="circle"
+              icon={<PlusOutlined style={{ fontSize: 13, color: "#475467" }} />}
+              onClick={onAddClickHandler}
+              style={{ width: 28, height: 28 }}
+            />
+          </Tooltip>
+        </div>
         {description}
       </div>
-      <div
-        style={{
-          flex: 1,
-          overflowY: active ? "unset" : "auto",
-          border: "2px dashed transparent",
-          borderColor: isOver ? "#00000040" : "transparent",
-          borderRadius: "4px",
-        }}
-      >
+      <div style={{ flex: 1, paddingRight: 2 }}>
         <div
           style={{
-            marginTop: "12px",
             display: "flex",
             flexDirection: "column",
-            gap: "8px",
+            gap: 10,
           }}
         >
           {children}
@@ -102,56 +126,22 @@ export const KanbanColumn = ({
 export const KanbanColumnSkeleton = ({ children }: React.PropsWithChildren) => {
   return (
     <div
+      className="kanban-column"
       style={{
-        display: "flex",
-        flexDirection: "column",
-        padding: "0 16px",
+        flex: "1 1 220px",
+        minWidth: 215,
+        maxWidth: 420,
+        minHeight: 520,
       }}
     >
-      <div
-        style={{
-          padding: "12px",
-        }}
-      >
-        <Space
-          style={{
-            width: "100%",
-            justifyContent: "space-between",
-          }}
-        >
-          <Skeleton.Button size="small" style={{ width: "125px" }} />
-          <Button
-            disabled
-            type="text"
-            shape="circle"
-            icon={
-              <MoreOutlined
-                style={{
-                  transform: "rotate(90deg)",
-                }}
-              />
-            }
-          />
-          <Button disabled shape="circle" icon={<PlusOutlined />} />
+      <div style={{ padding: "4px 4px 12px 4px" }}>
+        <Space style={{ width: "100%", justifyContent: "space-between" }}>
+          <Skeleton.Button active size="small" style={{ width: 125 }} />
+          <Skeleton.Avatar active size={28} />
         </Space>
       </div>
-      <div
-        style={{
-          flex: 1,
-          border: "2px dashed transparent",
-          borderRadius: "4px",
-        }}
-      >
-        <div
-          style={{
-            marginTop: "12px",
-            display: "flex",
-            flexDirection: "column",
-            gap: "8px",
-          }}
-        >
-          {children}
-        </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {children}
       </div>
     </div>
   );

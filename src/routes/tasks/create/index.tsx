@@ -1,50 +1,36 @@
-import { useSearchParams } from "react-router";
+import { useEffect, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 
-import { useModalForm } from "@refinedev/antd";
-import { useNavigation } from "@refinedev/core";
+import { apiGet } from "@/providers/bizpulse";
 
-import { Form, Input, Modal } from "antd";
-
-import { CREATE_TASK_MUTATION } from "./queries";
+import { TaskModal } from "../components/task-modal";
+import { type EmployeeRef, normalizeStatus, unwrapArray } from "../types";
 
 export const TasksCreatePage = () => {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { list } = useNavigation();
-  const { formProps, modalProps, close } = useModalForm({
-    action: "create",
-    defaultVisible: true,
-    meta: {
-      gqlMutation: CREATE_TASK_MUTATION,
-    },
-  });
+  const [employees, setEmployees] = useState<EmployeeRef[]>([]);
+
+  const initialStatus = normalizeStatus(searchParams.get("status"));
+
+  useEffect(() => {
+    apiGet<unknown>("/api/employees")
+      .then((res) => setEmployees(unwrapArray<EmployeeRef>(res)))
+      .catch(() => setEmployees([]));
+  }, []);
+
+  const handleClose = () => {
+    navigate("/tasks", { replace: true });
+  };
 
   return (
-    <Modal
-      {...modalProps}
-      onCancel={() => {
-        close();
-        list("tasks", "replace");
-      }}
-      title="Add new card"
-      width={512}
-    >
-      <Form
-        {...formProps}
-        layout="vertical"
-        onFinish={(values) => {
-          formProps?.onFinish?.({
-            ...values,
-            stageId: searchParams.get("stageId")
-              ? Number(searchParams.get("stageId"))
-              : null,
-            userIds: [],
-          });
-        }}
-      >
-        <Form.Item label="Title" name="title" rules={[{ required: true }]}>
-          <Input />
-        </Form.Item>
-      </Form>
-    </Modal>
+    <TaskModal
+      open
+      mode="create"
+      initialStatus={initialStatus}
+      employees={employees}
+      onClose={handleClose}
+      onSaved={handleClose}
+    />
   );
 };

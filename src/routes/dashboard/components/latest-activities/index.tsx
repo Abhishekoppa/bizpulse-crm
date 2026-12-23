@@ -1,177 +1,389 @@
-import { useList } from "@refinedev/core";
-import type { GetFieldsFromList } from "@refinedev/nestjs-query";
-
-import { UnorderedListOutlined } from "@ant-design/icons";
-import { Card, List, Skeleton as AntdSkeleton, Space } from "antd";
-import dayjs from "dayjs";
-
-import { CustomAvatar, Text } from "@/components";
-import type {
-  DashboardLatestActivitiesAuditsQuery,
-  DashboardLatestActivitiesDealsQuery,
-} from "@/graphql/types";
+import React from "react";
 
 import {
-  DASHBOARD_LATEST_ACTIVITIES_AUDITS_QUERY,
-  DASHBOARD_LATEST_ACTIVITIES_DEALS_QUERY,
-} from "./queries";
+  BellOutlined,
+  CheckCircleOutlined,
+  DeleteOutlined,
+  EditOutlined,
+  FunnelPlotOutlined,
+  ReloadOutlined,
+  SwapOutlined,
+  UnorderedListOutlined,
+  UserAddOutlined,
+} from "@ant-design/icons";
+import { Button, Card, Empty, List, Skeleton as AntdSkeleton } from "antd";
 
-type Props = { limit?: number };
+import { CustomAvatar } from "@/components";
 
-export const DashboardLatestActivities = ({ limit = 5 }: Props) => {
-  const {
-    result: audit,
+import {
+  type ActivityItem,
+  formatDateTimeDDMMYYYY,
+  getRecordId,
+} from "../../types";
 
-    query: { isLoading: isLoadingAudit, isError, error },
-  } = useList<GetFieldsFromList<DashboardLatestActivitiesAuditsQuery>>({
-    resource: "audits",
-    pagination: {
-      pageSize: limit,
-    },
-    sorters: [
-      {
-        field: "createdAt",
-        order: "desc",
-      },
-    ],
-    filters: [
-      {
-        field: "action",
-        operator: "in",
-        value: ["CREATE", "UPDATE"],
-      },
-      {
-        field: "targetEntity",
-        operator: "eq",
-        value: "Deal",
-      },
-    ],
-    meta: {
-      gqlQuery: DASHBOARD_LATEST_ACTIVITIES_AUDITS_QUERY,
-    },
-  });
+type Props = {
+  activities: ActivityItem[];
+  isLoading: boolean;
+  isError: boolean;
+  errorMessage?: string;
+  isLiveConnected: boolean;
+  latestArrivedId?: string | null;
+  onRetry?: () => void;
+};
 
-  const dealIds = audit?.data?.map((audit) => audit.targetId);
+type SemanticBadge = {
+  label: string;
+  color: string;
+  bg: string;
+  icon: React.ReactNode;
+};
 
-  const {
-    result: deals,
-    query: { isLoading: isLoadingDeals },
-  } = useList<GetFieldsFromList<DashboardLatestActivitiesDealsQuery>>({
-    resource: "deals",
-    queryOptions: { enabled: !!dealIds?.length },
-    pagination: {
-      mode: "off",
-    },
-    filters: [{ field: "id", operator: "in", value: dealIds }],
-    meta: {
-      gqlQuery: DASHBOARD_LATEST_ACTIVITIES_DEALS_QUERY,
-    },
-  });
+const getActivitySemantic = (item: ActivityItem): SemanticBadge => {
+  const rawType = `${item.type ?? ""} ${item.action ?? ""} ${item.entity ?? item.entityType ?? item.targetEntity ?? ""} ${item.description ?? item.message ?? ""}`.toLowerCase();
 
-  if (isError) {
-    console.error("Error fetching latest activities", error);
-    return null;
+  if (rawType.includes("reset")) {
+    return {
+      label: "Demo Reset",
+      color: "#D97706",
+      bg: "#FFFBEB",
+      icon: <ReloadOutlined style={{ fontSize: 12 }} />,
+    };
   }
+  if (rawType.includes("delete") || rawType.includes("removed")) {
+    return {
+      label: "Deleted",
+      color: "#DC2626",
+      bg: "#FEF2F2",
+      icon: <DeleteOutlined style={{ fontSize: 12 }} />,
+    };
+  }
+  if (
+    rawType.includes("won") ||
+    rawType.includes("deal closed") ||
+    rawType.includes("closed") ||
+    (rawType.includes("sale") && rawType.includes("creat"))
+  ) {
+    return {
+      label: "Deal Closed",
+      color: "#059669",
+      bg: "#ECFDF5",
+      icon: <CheckCircleOutlined style={{ fontSize: 12 }} />,
+    };
+  }
+  if (rawType.includes("customer") && (rawType.includes("updat") || rawType.includes("edit"))) {
+    return {
+      label: "Customer Updated",
+      color: "#1D4ED8",
+      bg: "#EFF6FF",
+      icon: <EditOutlined style={{ fontSize: 12 }} />,
+    };
+  }
+  if (rawType.includes("customer")) {
+    return {
+      label: "Customer Registered",
+      color: "#059669",
+      bg: "#ECFDF5",
+      icon: <UserAddOutlined style={{ fontSize: 12 }} />,
+    };
+  }
+  if (rawType.includes("lead") && rawType.includes("convert")) {
+    return {
+      label: "Lead Converted",
+      color: "#059669",
+      bg: "#ECFDF5",
+      icon: <CheckCircleOutlined style={{ fontSize: 12 }} />,
+    };
+  }
+  if (rawType.includes("lead")) {
+    return {
+      label: "Lead Created",
+      color: "#D97706",
+      bg: "#FFFBEB",
+      icon: <FunnelPlotOutlined style={{ fontSize: 12 }} />,
+    };
+  }
+  if (rawType.includes("task") && (rawType.includes("move") || rawType.includes("stage") || rawType.includes("status"))) {
+    return {
+      label: "Task Moved",
+      color: "#1D4ED8",
+      bg: "#EFF6FF",
+      icon: <SwapOutlined style={{ fontSize: 12 }} />,
+    };
+  }
+  if (rawType.includes("task")) {
+    return {
+      label: "Task Assigned",
+      color: "#475467",
+      bg: "#F2F4F7",
+      icon: <UnorderedListOutlined style={{ fontSize: 12 }} />,
+    };
+  }
+  if (rawType.includes("notif")) {
+    return {
+      label: "Notification",
+      color: "#1D4ED8",
+      bg: "#EFF6FF",
+      icon: <BellOutlined style={{ fontSize: 12 }} />,
+    };
+  }
+  if (rawType.includes("updat")) {
+    return {
+      label: "Updated",
+      color: "#1D4ED8",
+      bg: "#EFF6FF",
+      icon: <EditOutlined style={{ fontSize: 12 }} />,
+    };
+  }
+  return {
+    label: "Activity",
+    color: "#344054",
+    bg: "#F2F4F7",
+    icon: <UnorderedListOutlined style={{ fontSize: 12 }} />,
+  };
+};
 
-  const isLoading = isLoadingAudit || isLoadingDeals;
+const getActorInfo = (item: ActivityItem): { name: string; avatarUrl?: string } => {
+  if (item.user && typeof item.user === "object") {
+    return {
+      name: item.user.name || item.actorName || "System",
+      avatarUrl: item.user.avatarUrl,
+    };
+  }
+  if (typeof item.user === "string" && item.user.trim().length > 0 && !/^[a-f0-9]{24}$/i.test(item.user.trim())) {
+    return { name: item.user };
+  }
+  return { name: item.actorName || "System" };
+};
 
+export const DashboardLatestActivities = ({
+  activities,
+  isLoading,
+  isError,
+  errorMessage,
+  isLiveConnected,
+  latestArrivedId,
+  onRetry,
+}: Props) => {
   return (
     <Card
-      headStyle={{ padding: "16px" }}
-      bodyStyle={{
-        padding: "0 1rem",
+      className="fintech-card"
+      styles={{
+        header: { padding: "14px 20px" },
+        body: { padding: 0 },
       }}
       title={
         <div
           style={{
             display: "flex",
             alignItems: "center",
-            gap: "8px",
+            justifyContent: "space-between",
+            gap: 12,
+            flexWrap: "wrap",
           }}
         >
-          <UnorderedListOutlined />
-          <Text size="sm" style={{ marginLeft: ".5rem" }}>
-            Latest activities
-          </Text>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div
+              style={{
+                width: 30,
+                height: 30,
+                borderRadius: 8,
+                backgroundColor: "#F2F4F7",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <UnorderedListOutlined style={{ color: "#344054", fontSize: 15 }} />
+            </div>
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: "#0F172A" }}>
+                Real-Time Activity Feed
+              </div>
+              <div style={{ fontSize: 12, fontWeight: 400, color: "#667085" }}>
+                Live stream of CRM mutations across teams (latest 15 events)
+              </div>
+            </div>
+          </div>
+
+          <span
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              fontSize: 11.5,
+              fontWeight: 600,
+              color: isLiveConnected ? "#059669" : "#D97706",
+              backgroundColor: isLiveConnected ? "#ECFDF5" : "#FFFBEB",
+              padding: "3px 10px",
+              borderRadius: 9999,
+            }}
+          >
+            <span
+              className={`bizpulse-live-dot ${isLiveConnected ? "bizpulse-live-dot-connected" : "bizpulse-live-dot-offline"}`}
+            />
+            {isLiveConnected ? "Live Stream" : "Reconnecting"}
+          </span>
         </div>
       }
     >
-      {isLoading ? (
+      {isError ? (
+        <div
+          style={{
+            padding: 28,
+            color: "#DC2626",
+            fontSize: 13,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 10,
+          }}
+        >
+          <span>
+            Unable to load activity feed: {errorMessage || "Unknown error"}
+          </span>
+          {onRetry && (
+            <Button size="small" onClick={onRetry}>
+              Retry
+            </Button>
+          )}
+        </div>
+      ) : isLoading ? (
         <List
           itemLayout="horizontal"
-          dataSource={Array.from({ length: limit }).map((_, index) => ({
+          split={false}
+          dataSource={Array.from({ length: 6 }).map((_, index) => ({
             id: index,
           }))}
-          renderItem={(_item, index) => {
-            return (
-              <List.Item key={index}>
-                <List.Item.Meta
-                  avatar={
-                    <AntdSkeleton.Avatar
-                      active
-                      size={48}
-                      shape="square"
-                      style={{
-                        borderRadius: "4px",
-                      }}
-                    />
-                  }
-                  title={
-                    <AntdSkeleton.Button
-                      active
-                      style={{
-                        height: "16px",
-                      }}
-                    />
-                  }
-                  description={
-                    <AntdSkeleton.Button
-                      active
-                      style={{
-                        width: "300px",
-                        height: "16px",
-                      }}
-                    />
-                  }
+          renderItem={(_item, index) => (
+            <List.Item key={index} className="ledger-row">
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 14,
+                  width: "100%",
+                }}
+              >
+                <AntdSkeleton.Avatar active size={36} shape="circle" />
+                <div style={{ flex: 1 }}>
+                  <AntdSkeleton.Button
+                    active
+                    size="small"
+                    style={{ width: "55%", height: 14 }}
+                  />
+                </div>
+                <AntdSkeleton.Button
+                  active
+                  size="small"
+                  style={{ width: 120, height: 13 }}
                 />
-              </List.Item>
-            );
-          }}
+              </div>
+            </List.Item>
+          )}
         />
+      ) : activities.length === 0 ? (
+        <div style={{ padding: "40px 20px" }}>
+          <Empty
+            description={
+              <span style={{ color: "#667085", fontSize: 13 }}>
+                No activity recorded yet. Changes across the CRM will appear here live.
+              </span>
+            }
+          />
+        </div>
       ) : (
         <List
           itemLayout="horizontal"
-          dataSource={audit?.data || []}
-          renderItem={(item) => {
-            const deal =
-              deals?.data.find((deal) => deal.id === `${item.targetId}`) ||
-              undefined;
+          split={false}
+          dataSource={activities}
+          renderItem={(item, idx) => {
+            const id = getRecordId(item) || `${item.createdAt}-${idx}`;
+            const actor = getActorInfo(item);
+            const semantic = getActivitySemantic(item);
+            const description =
+              item.description ||
+              item.message ||
+              item.title ||
+              `${item.action ?? "Updated"} ${item.entity ?? item.entityType ?? "record"}`;
+            const isFresh = Boolean(latestArrivedId && id === latestArrivedId);
 
             return (
-              <List.Item>
-                <List.Item.Meta
-                  avatar={
+              <List.Item
+                key={id}
+                className={`ledger-row${isFresh ? " bizpulse-activity-new" : ""}`}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 16,
+                    width: "100%",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 12,
+                      minWidth: 0,
+                      flex: 1,
+                    }}
+                  >
                     <CustomAvatar
-                      shape="square"
-                      size={48}
-                      src={deal?.company.avatarUrl}
-                      name={deal?.company.name}
+                      shape="circle"
+                      size={36}
+                      src={actor.avatarUrl}
+                      name={actor.name}
+                      style={{ flexShrink: 0, fontWeight: 600 }}
                     />
-                  }
-                  title={dayjs(deal?.createdAt).format("MMM DD, YYYY - HH:mm")}
-                  description={
-                    <Space size={4}>
-                      <Text strong>{item.user?.name}</Text>
-                      <Text>
-                        {item.action === "CREATE" ? "created" : "moved"}
-                      </Text>
-                      <Text strong>{deal?.title}</Text>
-                      <Text>deal</Text>
-                      <Text>{item.action === "CREATE" ? "in" : "to"}</Text>
-                      <Text strong>{deal?.stage?.title || "Unassigned"}.</Text>
-                    </Space>
-                  }
-                />
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        gap: 8,
+                        fontSize: 13.5,
+                        color: "#475467",
+                        minWidth: 0,
+                      }}
+                    >
+                      <span style={{ fontWeight: 600, color: "#0F172A" }}>
+                        {actor.name}
+                      </span>
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
+                          fontSize: 11,
+                          fontWeight: 600,
+                          padding: "2px 8px",
+                          borderRadius: 9999,
+                          backgroundColor: semantic.bg,
+                          color: semantic.color,
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {semantic.icon}
+                        {semantic.label}
+                      </span>
+                      <span style={{ color: "#344054" }}>{description}</span>
+                    </div>
+                  </div>
+                  <div
+                    className="tabular-nums"
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 500,
+                      color: "#667085",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {formatDateTimeDDMMYYYY(item.createdAt)}
+                  </div>
+                </div>
               </List.Item>
             );
           }}

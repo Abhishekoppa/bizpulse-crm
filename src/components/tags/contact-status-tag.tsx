@@ -6,7 +6,7 @@ import {
   PlayCircleFilled,
   PlayCircleOutlined,
 } from "@ant-design/icons";
-import { Tag, type TagProps } from "antd";
+import { Tag } from "antd";
 
 import type { ContactStatus } from "@/graphql/schema.types";
 
@@ -14,46 +14,76 @@ type Props = {
   status: ContactStatus;
 };
 
+type PillStyle = {
+  icon: React.ReactNode;
+  color: string;
+  bg: string;
+};
+
 export const ContactStatusTag = ({ status }: Props) => {
-  let icon: React.ReactNode = null;
-  let color: TagProps["color"] = undefined;
+  let style: PillStyle = {
+    icon: null,
+    color: "#475467",
+    bg: "#F2F4F7",
+  };
 
   switch (status) {
     case "NEW":
     case "CONTACTED":
     case "INTERESTED":
-      icon = <PlayCircleOutlined />;
-      color = "cyan";
+      style = {
+        icon: <PlayCircleOutlined />,
+        color: "#1D4ED8",
+        bg: "#EFF6FF",
+      };
       break;
     case "UNQUALIFIED":
-      icon = <PlayCircleOutlined />;
-      color = "red";
+    case "LOST":
+    case "CHURNED":
+      style = {
+        icon: <MinusCircleOutlined />,
+        color: "#DC2626",
+        bg: "#FEF2F2",
+      };
       break;
     case "QUALIFIED":
     case "NEGOTIATION":
-      icon = <PlayCircleFilled />;
-      color = "green";
-      break;
-    case "LOST":
-      icon = <PlayCircleFilled />;
-      color = "red";
+      style = {
+        icon: <PlayCircleFilled />,
+        color: "#D97706",
+        bg: "#FFFBEB",
+      };
       break;
     case "WON":
-      icon = <CheckCircleOutlined />;
-      color = "green";
+      style = {
+        icon: <CheckCircleOutlined />,
+        color: "#059669",
+        bg: "#ECFDF5",
+      };
       break;
-    case "CHURNED":
-      icon = <MinusCircleOutlined />;
-      color = "red";
-      break;
-
     default:
       break;
   }
 
   return (
-    <Tag color={color} style={{ textTransform: "capitalize" }}>
-      {icon} {status.toLowerCase()}
+    <Tag
+      bordered={false}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 5,
+        textTransform: "capitalize",
+        color: style.color,
+        backgroundColor: style.bg,
+        borderRadius: 9999,
+        padding: "2px 10px",
+        fontSize: 12,
+        fontWeight: 600,
+        marginInlineEnd: 0,
+      }}
+    >
+      {style.icon}
+      <span>{status.toLowerCase()}</span>
     </Tag>
   );
 };

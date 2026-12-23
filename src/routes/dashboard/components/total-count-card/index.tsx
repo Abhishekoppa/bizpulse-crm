@@ -1,31 +1,42 @@
 import React from "react";
 
-import { AuditOutlined, ShopOutlined, TeamOutlined } from "@ant-design/icons";
 import { Area, type AreaConfig } from "@ant-design/plots";
 import { Card, Skeleton } from "antd";
 
-import { Text } from "@/components";
-
-type Type = "companies" | "contacts" | "deals";
-
-type Props = {
-  resource: Type;
+export type DashboardKpiCardProps = {
+  title: string;
+  value: string;
+  subtitle?: string;
+  badgeLabel?: string;
+  icon: React.ReactNode;
+  primaryColor: string;
+  badgeBg: string;
   isLoading: boolean;
-  totalCount?: number;
+  isPulsing?: boolean;
+  sparklineData?: { index: string; value: number }[];
+  onClick?: () => void;
 };
 
 export const DashboardTotalCountCard = ({
-  resource,
+  title,
+  value,
+  subtitle,
+  badgeLabel,
+  icon,
+  primaryColor,
+  badgeBg,
   isLoading,
-  totalCount,
-}: Props) => {
-  const { primaryColor, secondaryColor, icon, title } = variants[resource];
+  isPulsing = false,
+  sparklineData,
+  onClick,
+}: DashboardKpiCardProps) => {
+  const hasSparkline = Array.isArray(sparklineData) && sparklineData.length > 1;
 
-  const config: AreaConfig = {
-    appendPadding: [1, 0, 0, 0],
+  const sparklineConfig: AreaConfig = {
+    appendPadding: [2, 0, 0, 0],
     padding: 0,
     syncViewPadding: true,
-    data: variants[resource].data,
+    data: sparklineData ?? [],
     autoFit: true,
     tooltip: false,
     animation: false,
@@ -33,247 +44,175 @@ export const DashboardTotalCountCard = ({
     yField: "value",
     xAxis: false,
     yAxis: {
-      tickCount: 12,
-      label: {
-        style: {
-          fill: "transparent",
-        },
-      },
-      grid: {
-        line: {
-          style: {
-            stroke: "transparent",
-          },
-        },
-      },
+      tickCount: 4,
+      label: { style: { fill: "transparent" } },
+      grid: { line: { style: { stroke: "transparent" } } },
     },
     smooth: true,
-    areaStyle: () => {
-      return {
-        fill: `l(270) 0:#fff 0.2:${secondaryColor} 1:${primaryColor}`,
-      };
-    },
+    areaStyle: () => ({
+      fill: `l(270) 0:rgba(255,255,255,0) 0.35:${badgeBg} 1:${primaryColor}33`,
+    }),
     line: {
       color: primaryColor,
+      size: 2,
     },
   };
 
   return (
     <Card
-      style={{ height: "96px", padding: 0 }}
-      bodyStyle={{
-        padding: "8px 8px 8px 12px",
+      className={`fintech-card fintech-card-interactive${isPulsing ? " bizpulse-kpi-updated" : ""}`}
+      style={{
+        height: 138,
+        cursor: onClick ? "pointer" : "default",
       }}
-      size="small"
+      onClick={onClick}
+      styles={{
+        body: {
+          padding: "18px 20px",
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+        },
+      }}
     >
       <div
         style={{
           display: "flex",
           alignItems: "center",
-          gap: "8px",
-          whiteSpace: "nowrap",
+          justifyContent: "space-between",
+          gap: 10,
         }}
       >
-        {icon}
-        <Text size="md" className="secondary" style={{ marginLeft: "8px" }}>
-          {title}
-        </Text>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            minWidth: 0,
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 34,
+              height: 34,
+              borderRadius: 10,
+              backgroundColor: badgeBg,
+              flexShrink: 0,
+            }}
+          >
+            {icon}
+          </div>
+          <span
+            style={{
+              fontSize: 12,
+              fontWeight: 600,
+              textTransform: "uppercase",
+              letterSpacing: "0.04em",
+              color: "#667085",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {title}
+          </span>
+        </div>
+
+        {(badgeLabel || isPulsing) && (
+          <span
+            className="tabular-nums"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 5,
+              fontSize: 11,
+              fontWeight: 600,
+              color: primaryColor,
+              backgroundColor: badgeBg,
+              padding: "2px 8px",
+              borderRadius: 9999,
+              flexShrink: 0,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {isPulsing && (
+              <span
+                style={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: "50%",
+                  backgroundColor: primaryColor,
+                  display: "inline-block",
+                }}
+              />
+            )}
+            {isPulsing ? "Updated" : badgeLabel}
+          </span>
+        )}
       </div>
+
       <div
         style={{
           display: "flex",
+          alignItems: "flex-end",
           justifyContent: "space-between",
+          gap: 12,
+          marginTop: 6,
         }}
       >
-        <Text
-          size="xxxl"
-          strong
-          style={{
-            flex: 1,
-            whiteSpace: "nowrap",
-            flexShrink: 0,
-            textAlign: "start",
-            marginLeft: "48px",
-            fontVariantNumeric: "tabular-nums",
-          }}
-        >
-          {isLoading ? (
-            <Skeleton.Button
+        <div style={{ minWidth: 0 }}>
+          <div
+            className="tabular-nums"
+            style={{
+              fontSize: 28,
+              fontWeight: 700,
+              lineHeight: 1.15,
+              letterSpacing: "-0.03em",
+              color: "#0F172A",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
+            {isLoading ? (
+              <Skeleton.Button
+                active
+                style={{
+                  width: 110,
+                  height: 30,
+                  borderRadius: 8,
+                }}
+              />
+            ) : (
+              value
+            )}
+          </div>
+          {subtitle && !isLoading && (
+            <div
               style={{
-                marginTop: "8px",
-                width: "74px",
+                marginTop: 4,
+                fontSize: 12,
+                color: "#667085",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
               }}
-            />
-          ) : (
-            totalCount
+            >
+              {subtitle}
+            </div>
           )}
-        </Text>
-        <Area
-          {...config}
-          style={{
-            width: "50%",
-          }}
-        />
+        </div>
+
+        {hasSparkline && !isLoading && (
+          <div style={{ width: "36%", height: 42, minWidth: 68, flexShrink: 0 }}>
+            <Area {...sparklineConfig} />
+          </div>
+        )}
       </div>
     </Card>
   );
-};
-
-const IconWrapper = ({
-  color,
-  children,
-}: React.PropsWithChildren<{ color: string }>) => {
-  return (
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        width: "32px",
-        height: "32px",
-        borderRadius: "50%",
-        backgroundColor: color,
-      }}
-    >
-      {children}
-    </div>
-  );
-};
-
-const variants: {
-  [key in Type]: {
-    primaryColor: string;
-    secondaryColor?: string;
-    icon: React.ReactNode;
-    title: string;
-    data: { index: string; value: number }[];
-  };
-} = {
-  companies: {
-    primaryColor: "#1677FF",
-    secondaryColor: "#BAE0FF",
-    icon: (
-      <IconWrapper color="#E6F4FF">
-        <ShopOutlined
-          className="md"
-          style={{
-            color: "#1677FF",
-          }}
-        />
-      </IconWrapper>
-    ),
-    title: "Number of companies",
-    data: [
-      {
-        index: "1",
-        value: 3500,
-      },
-      {
-        index: "2",
-        value: 2750,
-      },
-      {
-        index: "3",
-        value: 5000,
-      },
-      {
-        index: "4",
-        value: 4250,
-      },
-      {
-        index: "5",
-        value: 5000,
-      },
-    ],
-  },
-  contacts: {
-    primaryColor: "#52C41A",
-    secondaryColor: "#D9F7BE",
-    icon: (
-      <IconWrapper color="#F6FFED">
-        <TeamOutlined
-          className="md"
-          style={{
-            color: "#52C41A",
-          }}
-        />
-      </IconWrapper>
-    ),
-    title: "Number of contacts",
-    data: [
-      {
-        index: "1",
-        value: 10000,
-      },
-      {
-        index: "2",
-        value: 19500,
-      },
-      {
-        index: "3",
-        value: 13000,
-      },
-      {
-        index: "4",
-        value: 17000,
-      },
-      {
-        index: "5",
-        value: 13000,
-      },
-      {
-        index: "6",
-        value: 20000,
-      },
-    ],
-  },
-  deals: {
-    primaryColor: "#FA541C",
-    secondaryColor: "#FFD8BF",
-    icon: (
-      <IconWrapper color="#FFF2E8">
-        <AuditOutlined
-          className="md"
-          style={{
-            color: "#FA541C",
-          }}
-        />
-      </IconWrapper>
-    ),
-    title: "Total deals in pipeline",
-    data: [
-      {
-        index: "1",
-        value: 1000,
-      },
-      {
-        index: "2",
-        value: 1300,
-      },
-      {
-        index: "3",
-        value: 1200,
-      },
-      {
-        index: "4",
-        value: 2000,
-      },
-      {
-        index: "5",
-        value: 800,
-      },
-      {
-        index: "6",
-        value: 1700,
-      },
-      {
-        index: "7",
-        value: 1400,
-      },
-      {
-        index: "8",
-        value: 1800,
-      },
-    ],
-  },
 };

@@ -1,116 +1,90 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router";
 
-import { DeleteButton, useModalForm } from "@refinedev/antd";
-import { useNavigation } from "@refinedev/core";
+import { App, Spin } from "antd";
 
+import { apiGet } from "@/providers/bizpulse";
+
+import { TaskModal } from "../components/task-modal";
 import {
-  AlignLeftOutlined,
-  FieldTimeOutlined,
-  UsergroupAddOutlined,
-} from "@ant-design/icons";
-import { Modal } from "antd";
-
-import { Accordion } from "@/components";
-import type { Task } from "@/graphql/schema.types";
-
-import { DescriptionForm } from "./forms/description/description-form";
-import { DescriptionHeader } from "./forms/description/description-header";
-import { DueDateForm } from "./forms/due-date/duedate-form";
-import { DueDateHeader } from "./forms/due-date/duedate-header";
-import { StageForm } from "./forms/stage/stage-form";
-import { TitleForm } from "./forms/title/title-form";
-import { UsersForm } from "./forms/users/users-form";
-import { UsersHeader } from "./forms/users/users-header";
-import { UPDATE_TASK_MUTATION } from "./queries";
+  type EmployeeRef,
+  normalizeTask,
+  type TaskItem,
+  unwrapArray,
+  unwrapObject,
+} from "../types";
 
 export const TasksEditPage = () => {
-  const [activeKey, setActiveKey] = useState<string | undefined>();
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { message } = App.useApp();
 
-  const { list } = useNavigation();
-  const {
-    modalProps,
-    close,
-    query: queryResult,
-  } = useModalForm<Task>({
-    action: "edit",
-    defaultVisible: true,
-    meta: {
-      gqlMutation: UPDATE_TASK_MUTATION,
-    },
-  });
+  const [task, setTask] = useState<TaskItem | null>(null);
+  const [employees, setEmployees] = useState<EmployeeRef[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const { description, dueDate, users, title } = queryResult?.data?.data ?? {};
-  const isLoading = queryResult?.isLoading ?? true;
+  useEffect(() => {
+    if (!id) {
+      navigate("/tasks", { replace: true });
+      return;
+    }
+
+    let cancelled = false;
+    Promise.all([
+      apiGet<unknown>(`/api/tasks/${id}`),
+      apiGet<unknown>("/api/employees").catch(() => ({ data: [] })),
+    ])
+      .then(([taskRes, empRes]) => {
+        if (cancelled) return;
+        const obj = unwrapObject(taskRes);
+        if (!obj) throw new Error("Task not found");
+        setTask(normalizeTask(obj));
+        setEmployees(unwrapArray<EmployeeRef>(empRes));
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        message.error(
+          err instanceof Error ? err.message : "Failed to load task",
+        );
+        navigate("/tasks", { replace: true });
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id, navigate, message]);
+
+  const handleClose = () => {
+    navigate("/tasks", { replace: true });
+  };
+
+  if (loading) {
+    return (
+      <div
+        style={{
+          minHeight: "50vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Spin size="large" />
+      </div>
+    );
+  }
 
   return (
-    <Modal
-      {...modalProps}
-      className="kanban-update-modal"
-      onCancel={() => {
-        close();
-        list("tasks", "replace");
-      }}
-      title={<TitleForm initialValues={{ title }} isLoading={isLoading} />}
-      width={586}
-      footer={
-        <DeleteButton
-          type="link"
-          onSuccess={() => {
-            list("tasks", "replace");
-          }}
-        >
-          Delete card
-        </DeleteButton>
-      }
-    >
-      <StageForm isLoading={isLoading} />
-      <Accordion
-        accordionKey="description"
-        activeKey={activeKey}
-        setActive={setActiveKey}
-        fallback={<DescriptionHeader description={description} />}
-        isLoading={isLoading}
-        icon={<AlignLeftOutlined />}
-        label="Description"
-      >
-        <DescriptionForm
-          initialValues={{ description }}
-          cancelForm={() => setActiveKey(undefined)}
-        />
-      </Accordion>
-      <Accordion
-        accordionKey="due-date"
-        activeKey={activeKey}
-        setActive={setActiveKey}
-        fallback={<DueDateHeader dueData={dueDate} />}
-        isLoading={isLoading}
-        icon={<FieldTimeOutlined />}
-        label="Due date"
-      >
-        <DueDateForm
-          initialValues={{ dueDate: dueDate ?? undefined }}
-          cancelForm={() => setActiveKey(undefined)}
-        />
-      </Accordion>
-      <Accordion
-        accordionKey="users"
-        activeKey={activeKey}
-        setActive={setActiveKey}
-        fallback={<UsersHeader users={users} />}
-        isLoading={isLoading}
-        icon={<UsergroupAddOutlined />}
-        label="Users"
-      >
-        <UsersForm
-          initialValues={{
-            userIds: users?.map((user) => ({
-              label: user.name,
-              value: user.id,
-            })),
-          }}
-          cancelForm={() => setActiveKey(undefined)}
-        />
-      </Accordion>
-    </Modal>
+    <TaskModal
+      open={Boolean(task)}
+      mode="edit"
+      task={task}
+      employees={employees}
+      onClose={handleClose}
+      onSaved={handleClose}
+      onDeleted={handleClose}
+    />
   );
 };
